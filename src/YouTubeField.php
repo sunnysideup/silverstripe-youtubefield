@@ -2,6 +2,7 @@
 
 namespace EdgarIndustries\YouTubeField;
 
+use stdClass;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use SilverStripe\Forms\TextField;
@@ -26,6 +27,10 @@ class YouTubeField extends TextField
             $this->setAttribute('data-apikey', $api_key);
             Requirements::javascript('https://apis.google.com/js/client.js?onload=googleApiClientReady');
         } elseif (!empty($this->value) && self::url_parser($this->value)) {
+            /**
+             * @deprecated FormField::Value() has been deprecated. It will be replaced by getFormattedValue() and getValue().
+             * See: https://docs.silverstripe.org/en/5/changelogs/5.4.0/#deprecated-api
+             */
             $this->setAttribute('data-apidata', json_encode(static::get_video_information($this->value)));
         }
 
@@ -34,6 +39,10 @@ class YouTubeField extends TextField
 
     public function dataValue()
     {
+        /**
+         * @deprecated FormField::Value() has been deprecated. It will be replaced by getFormattedValue() and getValue().
+         * See: https://docs.silverstripe.org/en/5/changelogs/5.4.0/#deprecated-api
+         */
         return self::url_parser($this->value);
     }
 
@@ -46,9 +55,8 @@ class YouTubeField extends TextField
     {
         if (!empty($this->description)) {
             return $this->description;
-        } else {
-            return 'YouTube video URL or ID. Must be a single video, not a playlist or channel.';
         }
+        return 'YouTube video URL or ID. Must be a single video, not a playlist or channel.';
     }
 
     public function Type()
@@ -62,20 +70,21 @@ class YouTubeField extends TextField
         try {
             $res = $client->get('https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' . $videoId . '&format=json');
             if ($res->getStatusCode() == '200' && $data = json_decode($res->getBody())) {
-                $api_data = new \stdClass();
+                $api_data = new stdClass();
                 $api_data->id = $videoId;
-                $api_data->snippet = new \stdClass();
+                $api_data->snippet = new stdClass();
                 $api_data->snippet->title = $data->title;
                 if (preg_match('/user\/([\w-]+)/', $data->author_url, $author)) {
                     $api_data->snippet->channelTitle = $author[1];
                 }
-                $api_data->snippet->thumbnails = new \stdClass();
-                $api_data->snippet->thumbnails->default = new \stdClass();
+                $api_data->snippet->thumbnails = new stdClass();
+                $api_data->snippet->thumbnails->default = new stdClass();
                 $api_data->snippet->thumbnails->default->url = $data->thumbnail_url;
 
                 return $api_data;
             }
-        } catch (ClientException $e) {}
+        } catch (ClientException) {}
+        return null;
     }
 
     /**
@@ -91,11 +100,11 @@ class YouTubeField extends TextField
 
         if (!empty($url)) {
             //full youtube URL
-            if (strpos($url, 'youtu') !== false) {
+            if (str_contains($url, 'youtu')) {
                 if (preg_match($regex, $url, $matches)) {
                     return $matches[1];
                 }
-            } elseif (strlen($url) == 11) {
+            } elseif (strlen($url) === 11) {
                 return $url;
             }
         }
